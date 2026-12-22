@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 from typing import Optional
 
 from z_units import unit as u
@@ -75,7 +76,6 @@ volume = UnitRegistry(name="volume")
 volume.register(u.cubic_meter, is_base=True)
 volume.register(u.cubic_centimeter)
 volume.register(u.cubic_millimeter)
-volume.register(u.millimeter)
 volume.register(u.liter)
 volume.register(u.milliliter)
 volume.register(u.cubic_foot)
