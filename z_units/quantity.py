@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import math
 import re
+from decimal import Decimal
 from functools import cached_property
+from numbers import Real
 
+from z_units import unit_registry as reg
 from z_units.unit import Unit
 from z_units.unit_registry import UnitRegistry
-from z_units import unit_registry as reg
 from z_units.util import camel_to_snake
 
 
@@ -37,22 +40,36 @@ class Quantity(metaclass=QuantityMeta):
     """
 
     def __init__(self, value, unit: str | Unit = None, **kwargs):
-        if isinstance(value, str):
+        self._kwargs = kwargs
+
+        if value is None:
+            self.value = None
+            self.unit = unit
+        elif isinstance(value, bool):
+            # bool is a subclass of int and Real in Python; reject explicitly
+            raise TypeError("Quantity value cannot be a bool")
+        elif isinstance(value, str):
             match = re.match(
-                r"(?P<v>[+-]?((\d+\.\d*)|(\.\d+)|(\d+))([eE][+-]?\d+)?)(?P<u>.*)",
+                r"^(?P<v>[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?)(?P<u>.*)$",
                 value.strip(),
             )
-            if match:
-                res_dict = match.groupdict()
-                self.value = float(res_dict["v"])
-                if not unit:
-                    self.unit = res_dict["u"].strip()
-                else:
-                    self.unit = unit
-        else:
-            self.value = value
+            if not match:
+                raise ValueError(f"Cannot parse quantity string: {value!r}")
+            res = match.groupdict()
+            self.value = float(res["v"])
+            self.unit = unit if unit else res["u"].strip()
+        elif isinstance(value, (Real, Decimal)):
+            # Preserve native int/float; coerce Decimal, Fraction, and NumPy scalars to float
+            num = value if isinstance(value, (int, float)) else float(value)
+            if math.isnan(num) or math.isinf(num):
+                raise ValueError(f"Quantity value must be finite, got {value!r}")
+            self.value = num
             self.unit = unit
-        self._kwargs = kwargs
+        else:
+            raise TypeError(
+                f"Unsupported value type {type(value).__name__!r}; "
+                "expected a real number, string, or None"
+            )
 
     def to(self, unit: str | Unit, **kwargs):
         unit = self.unit_registry.get_unit(str(unit))
