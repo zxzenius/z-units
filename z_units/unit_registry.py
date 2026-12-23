@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Optional
-
 from z_units import unit as u
 from z_units.unit import Unit
 
@@ -10,7 +8,7 @@ class UnitRegistry:
     def __init__(self, name: str):
         self._name = name
         self._units: dict[str, Unit] = {}
-        self._base_unit: Optional[Unit] = None
+        self._base_unit: Unit | None = None
 
     def register(self, unit: Unit, is_base: bool = False):
         """
@@ -35,7 +33,7 @@ class UnitRegistry:
             self._base_unit = unit
 
     @property
-    def base_unit(self) -> Optional[Unit]:
+    def base_unit(self) -> Unit | None:
         return self._base_unit
 
     def get_unit(self, symbol: str) -> Unit:

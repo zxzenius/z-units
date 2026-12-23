@@ -1,10 +1,12 @@
 from __future__ import annotations
-from enum import Enum
-from typing import Optional, Union, Callable, Iterable
 
+from collections.abc import Iterable
+from enum import Enum
+from typing import Callable
+
+from z_units import constant
 from z_units.environment import get_env
 from z_units.util import multi_replace
-from z_units import constant
 
 
 class Unit:
@@ -53,8 +55,8 @@ class Unit:
         self,
         symbol: str,
         defined_by=None,
-        factor: Union[float, Callable] = 1,
-        offset: Union[float, Callable] = 0,
+        factor: float | Callable = 1,
+        offset: float | Callable = 0,
         aliases: Iterable[str] = [],
     ):
         if isinstance(defined_by, Unit):
@@ -341,7 +343,7 @@ class PressureUnit(Unit):
     def __init__(
         self,
         symbol: str,
-        defined_by: Optional[Union[str, Callable]] = None,
+        defined_by: str | Callable | None = None,
         factor: float = 1.0,
         offset: float = 0.0,
         aliases: Iterable[str] = [],

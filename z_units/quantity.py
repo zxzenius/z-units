@@ -121,7 +121,7 @@ class Quantity(metaclass=QuantityMeta):
             format_spec = format_spec[0:pos]
             if unit:
                 if self.value is None:
-                    return " ".join(["None", unit])
+                    return f"None {unit}"
                 return " ".join([format(self.value, format_spec), unit])
 
         if self.value is None:
