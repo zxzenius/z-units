@@ -16,39 +16,40 @@ class Unit:
     For unit conversion, units belong to same 'family' (unit set)
     shall be converted from/to one 'base unit' as reference.
 
-    Creation: unit = Unit(name[, factor, offset])
+    Creation: unit = Unit(symbol[, defined_by, factor, offset])
 
-    name: str
-        the quick style name(symbol) of the unit,
-        example: 'kg/s', 'm3/s', 'kJ/mol-C'
+    Parameters
+    ----------
+    symbol : str
+        The quick-style name (symbol) of the unit,
+        e.g. 'kg/s', 'm3/s', 'kJ/mol-C'.
 
-        Simple form used to represent definition, as:
+        Simple form used to represent definition:
         'm3' = 'm**3', 'mol-C' = 'mol*C'
 
-    factor, offset: numeric value or function,
-        for converting this unit to base unit.
+    defined_by : Unit, optional
+        A reference unit whose factor (and offset) are inherited lazily.
+        When set, the *factor* and *offset* arguments are ignored, and
+        every access to ``.factor`` / ``.offset`` delegates to the
+        *defined_by* unit at call time.  This preserves dynamic factors
+        (e.g. STP-dependent Sm³) through unit arithmetic chains.
 
-        unit * factor + offset = base unit
+    factor, offset : float or callable, optional
+        For converting this unit to the base unit:
 
-    If unit conversion is nonlinear, to_base_unit() & from_base_unit()
-    have to be overridden.
+            base_value = value * factor + offset
 
-    Example
-    -------
-    >>> kilometer = Unit('km', factor=1e3)
+        A callable is evaluated each time the property is accessed, which
+        allows environment-dependent factors (e.g. standard temperature).
 
-    Which meter is base unit
+    If unit conversion is nonlinear, ``to_base_unit()`` and
+    ``from_base_unit()`` have to be overridden.
 
-    Properties
-    ----------
-    symbol: str
-        the quick style name(symbol) of the unit.
-
-    factor: float
-        factor value
-
-    offset: float
-        offset value
+    Examples
+    --------
+    >>> kilometer = Unit('km', factor=1e3)       # static factor
+    >>> Sm3_per_h = Unit('Sm**3/h',              # dynamic factor inherited
+    ...     defined_by=standard_cubic_meter / hour)
     """
 
     def __init__(
@@ -59,15 +60,19 @@ class Unit:
         offset: float | Callable = 0,
         aliases: Iterable[str] = [],
     ):
-        if isinstance(defined_by, Unit):
-            factor = defined_by.factor
-
-        if factor == 0:
-            raise ValueError("Factor shall not be 0")
-
         self._symbol = symbol.replace(" ", "")
-        self._factor = factor
-        self._offset = offset
+
+        if isinstance(defined_by, Unit):
+            # Lazy delegation: factor/offset are resolved at access time,
+            # preserving dynamic (callable) factors through the chain.
+            self._factor = lambda: defined_by.factor
+            self._offset = lambda: defined_by.offset
+        else:
+            if not callable(factor) and factor == 0:
+                raise ValueError("Factor shall not be 0")
+            self._factor = factor
+            self._offset = offset
+
         self.aliases = aliases
 
     def to_base_unit(self, value: float, **kwargs):
@@ -170,46 +175,40 @@ class Unit:
         raise ValueError("Invalid format specifier")
 
     def __mul__(self, other):
-        # only for factor definition
+        # Arithmetic on units produces a new unit with a lazily-evaluated
+        # factor so that dynamic factors propagate through the chain.
         if isinstance(other, Unit):
-            factor = self.factor * other.factor
             symbol = f"{self.symbol_python_style}*{other.symbol_python_style}"
-            return Unit(symbol, factor=factor)
+            return Unit(symbol, factor=lambda: self.factor * other.factor)
 
         if isinstance(other, (int, float)):
-            factor = self.factor * other
-            return Unit("dummy", factor=factor)
+            return Unit("dummy", factor=lambda: self.factor * other)
 
         return NotImplemented
 
     def __rmul__(self, other):
-        factor = other * self.factor
-        return Unit("dummy", factor=factor)
+        return Unit("dummy", factor=lambda: other * self.factor)
 
     def __truediv__(self, other):
         if isinstance(other, Unit):
             symbol = f"{self.symbol_python_style}/{other.symbol_python_style}"
-            factor = self.factor / other.factor
-            return Unit(symbol, factor=factor)
+            return Unit(symbol, factor=lambda: self.factor / other.factor)
 
         if isinstance(other, (int, float)):
-            factor = self.factor / other
-            return Unit("dummy", factor=factor)
+            return Unit("dummy", factor=lambda: self.factor / other)
 
         return NotImplemented
 
     def __rtruediv__(self, other):
         if isinstance(other, (int, float)):
-            factor = other / self.factor
-            return Unit("dummy", factor=factor)
+            return Unit("dummy", factor=lambda: other / self.factor)
 
         return NotImplemented
 
     def __pow__(self, power, modulo=None):
         if isinstance(power, (int, float)):
             symbol = f"{self.symbol_python_style}**{power}"
-            factor = self.factor**power
-            return Unit(symbol, factor=factor)
+            return Unit(symbol, factor=lambda: self.factor ** power)
 
         return NotImplemented
 
@@ -457,12 +456,8 @@ kilomole_per_hour = Unit("kmol/h", defined_by=kilomole / hour)
 kilomole_per_minute = Unit("kmol/min", defined_by=kilomole / minute)
 normal_cubic_meter_per_hour = Unit("Nm**3/h", defined_by=normal_cubic_meter / hour)
 normal_cubic_meter_per_day = Unit("Nm**3/d", defined_by=normal_cubic_meter / day)
-# standard_cubic_meter_per_hour = Unit('Sm**3/h', defined_by=standard_cubic_meter / hour)
 standard_cubic_meter_per_hour = Unit(
-    "Sm**3/h",
-    factor=lambda: (
-        normal_cubic_meter.factor * T_0C / get_env().stp.temperature / hour.factor
-    ),
+    "Sm**3/h", defined_by=standard_cubic_meter / hour
 )
 standard_cubic_meter_20C_per_hour = Unit(
     "Sm**3_20C/h", defined_by=standard_cubic_meter_20C / hour
@@ -470,12 +465,8 @@ standard_cubic_meter_20C_per_hour = Unit(
 standard_cubic_meter_60F_per_hour = Unit(
     "Sm**3_60F/h", defined_by=standard_cubic_meter_60F / hour
 )
-# standard_cubic_meter_per_day = Unit('Sm**3/d', defined_by=standard_cubic_meter / day)
 standard_cubic_meter_per_day = Unit(
-    "Sm**3/d",
-    factor=lambda: (
-        normal_cubic_meter.factor * T_0C / get_env().stp.temperature / day.factor
-    ),
+    "Sm**3/d", defined_by=standard_cubic_meter / day
 )
 standard_cubic_meter_20C_per_day = Unit(
     "Sm**3_20C/d", defined_by=standard_cubic_meter_20C / day
