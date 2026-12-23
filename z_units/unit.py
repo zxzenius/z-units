@@ -208,7 +208,7 @@ class Unit:
     def __pow__(self, power, modulo=None):
         if isinstance(power, (int, float)):
             symbol = f"{self.symbol_python_style}**{power}"
-            return Unit(symbol, factor=lambda: self.factor ** power)
+            return Unit(symbol, factor=lambda: self.factor**power)
 
         return NotImplemented
 
@@ -295,7 +295,12 @@ T_60F = kelvin.from_base_unit(fahrenheit.to_base_unit(60))
 T_0C = kelvin.from_base_unit(0)
 T_20C = kelvin.from_base_unit(20)
 standard_cubic_meter = Unit(
-    "Sm**3", factor=lambda: normal_cubic_meter.factor * T_0C / get_env().stp.temperature
+    "Sm**3",
+    factor=lambda: (
+        normal_cubic_meter.factor
+        * (T_0C / get_env().stp.temperature)
+        * (get_env().standard_pressure / constant.ATM)
+    ),
 )
 standard_cubic_meter_20C = Unit(
     "Sm**3_20C", defined_by=normal_cubic_meter * T_0C / T_20C
@@ -456,18 +461,14 @@ kilomole_per_hour = Unit("kmol/h", defined_by=kilomole / hour)
 kilomole_per_minute = Unit("kmol/min", defined_by=kilomole / minute)
 normal_cubic_meter_per_hour = Unit("Nm**3/h", defined_by=normal_cubic_meter / hour)
 normal_cubic_meter_per_day = Unit("Nm**3/d", defined_by=normal_cubic_meter / day)
-standard_cubic_meter_per_hour = Unit(
-    "Sm**3/h", defined_by=standard_cubic_meter / hour
-)
+standard_cubic_meter_per_hour = Unit("Sm**3/h", defined_by=standard_cubic_meter / hour)
 standard_cubic_meter_20C_per_hour = Unit(
     "Sm**3_20C/h", defined_by=standard_cubic_meter_20C / hour
 )
 standard_cubic_meter_60F_per_hour = Unit(
     "Sm**3_60F/h", defined_by=standard_cubic_meter_60F / hour
 )
-standard_cubic_meter_per_day = Unit(
-    "Sm**3/d", defined_by=standard_cubic_meter / day
-)
+standard_cubic_meter_per_day = Unit("Sm**3/d", defined_by=standard_cubic_meter / day)
 standard_cubic_meter_20C_per_day = Unit(
     "Sm**3_20C/d", defined_by=standard_cubic_meter_20C / day
 )
