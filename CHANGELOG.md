@@ -1,3 +1,14 @@
+## Release v0.4.2 (2026.1224)
+
+### Bug Fixes
+
+- Removed erroneous `mm` (`millimeter`) registration from the `volume` unit registry.
+- Included `Environment.standard_pressure` in `Sm3` (and derived `Sm3/h`, `Sm3/d`) conversion factor calculations.
+- Strict input validation in `Quantity.__init__`: raise `ValueError` for unparseable strings or non-finite values (`NaN`, `inf`), and `TypeError` for `bool` or unsupported types while supporting `Real` and `Decimal`.
+- Fixed `Quantity` comparison operators (`__eq__`, `__lt__`, `__le__`, `__gt__`, `__ge__`) to implement full ordering and return `NotImplemented` for incompatible types.
+- Preserved instance `_kwargs` (e.g., local `atm_pressure`) in `Quantity.__mul__`, rejected `bool` and non-finite multipliers, and aligned scalar support with `Real` and `Decimal`.
+- Added numeric type guard in `Unit.__rmul__` to return `NotImplemented` for non-numeric operands.
+
 ## Release v0.4.1 (2026.0622)
 
 ### Features & Improvements
