@@ -400,8 +400,8 @@ class PressureUnit(Unit):
             atm_press = kwargs.get("atm_pressure")
             if atm_press is None:
                 atm_press = get_env().atmospheric_pressure
-            guage_value = value - atm_press
-            return guage_value / self.factor
+            gauge_value = value - atm_press
+            return gauge_value / self.factor
 
         return converted
 
