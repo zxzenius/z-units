@@ -131,8 +131,11 @@ class Quantity(metaclass=QuantityMeta):
     def __mul__(self, other):
         if isinstance(other, (int, float)):
             if self.value is None:
-                return self.__class__(None, self.unit)
-            return self.__class__(self.value * other, self.unit)
+                new_value = None
+            else:
+                new_value = self.value * other
+
+            return self.__class__(new_value, self.unit, **self._kwargs)
 
         return NotImplemented
 
@@ -152,12 +155,16 @@ class Quantity(metaclass=QuantityMeta):
                 return False
             return left_value > right_value
 
+        return NotImplemented
+
     def __ge__(self, other):
         if isinstance(other, self.__class__):
             left_value, right_value = self.to_base().value, other.to_base().value
             if left_value is None or right_value is None:
                 return False
             return left_value >= right_value
+
+        return NotImplemented
 
     @property
     def unit(self) -> Unit:
