@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import operator
 import re
 from decimal import Decimal
 from functools import cached_property
@@ -146,25 +147,28 @@ class Quantity(metaclass=QuantityMeta):
         if isinstance(other, self.__class__):
             return self.to_base().value == other.to_base().value
 
-        return False
+        return NotImplemented
+
+    def _compare(self, other, op):
+        if isinstance(other, self.__class__):
+            left_value, right_value = self.to_base().value, other.to_base().value
+            if left_value is None or right_value is None:
+                return False
+            return op(left_value, right_value)
+
+        return NotImplemented
+
+    def __lt__(self, other):
+        return self._compare(other, operator.lt)
+
+    def __le__(self, other):
+        return self._compare(other, operator.le)
 
     def __gt__(self, other):
-        if isinstance(other, self.__class__):
-            left_value, right_value = self.to_base().value, other.to_base().value
-            if left_value is None or right_value is None:
-                return False
-            return left_value > right_value
-
-        return NotImplemented
+        return self._compare(other, operator.gt)
 
     def __ge__(self, other):
-        if isinstance(other, self.__class__):
-            left_value, right_value = self.to_base().value, other.to_base().value
-            if left_value is None or right_value is None:
-                return False
-            return left_value >= right_value
-
-        return NotImplemented
+        return self._compare(other, operator.ge)
 
     @property
     def unit(self) -> Unit:

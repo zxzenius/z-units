@@ -1,4 +1,7 @@
 from math import isclose
+from unittest.mock import ANY
+
+import pytest
 
 from z_units import quantity as q
 from z_units.environment import get_env
@@ -589,3 +592,66 @@ class TestNoneValue:
         assert not (q.Length(None) >= q.Length(1))
         assert not (q.Length(1) >= q.Length(None))
         assert not (q.Length(None) >= q.Length(None))
+
+    def test_lt_with_none(self):
+        assert not (q.Length(None) < q.Length(1))
+        assert not (q.Length(1) < q.Length(None))
+        assert not (q.Length(None) < q.Length(None))
+
+    def test_le_with_none(self):
+        assert not (q.Length(None) <= q.Length(1))
+        assert not (q.Length(1) <= q.Length(None))
+        assert not (q.Length(None) <= q.Length(None))
+
+
+class TestComparisons:
+    def test_ordering_and_sorting(self):
+        a = q.Length(50, "cm")
+        b = q.Length(1, "m")
+        c = q.Length(1500, "mm")
+        assert a < b < c
+        assert a <= b <= q.Length(100, "cm")
+        assert c > b > a
+        assert c >= b >= q.Length(1000, "mm")
+        assert sorted([c, a, b]) == [a, b, c]
+
+    def test_cross_type_comparison_raises_type_error(self):
+        length = q.Length(1)
+        pressure = q.Pressure(1)
+        for other in (pressure, 1, "1m", None):
+            with pytest.raises(TypeError):
+                _ = length < other
+            with pytest.raises(TypeError):
+                _ = length <= other
+            with pytest.raises(TypeError):
+                _ = length > other
+            with pytest.raises(TypeError):
+                _ = length >= other
+
+    def test_eq_returns_not_implemented_for_foreign_types(self):
+        length = q.Length(1)
+        assert length != q.Pressure(1)
+        assert length != 1
+        assert length == ANY
+        assert ANY == length
+
+    def test_subclass_comparison_symmetry(self):
+        class PipeLength(q.Length):
+            @classmethod
+            def get_unit_registry(cls):
+                return q.Length.get_unit_registry()
+
+        base = q.Length(1, "m")
+        sub_gt = PipeLength(2, "m")
+        sub_eq = PipeLength(100, "cm")
+
+        assert base < sub_gt
+        assert sub_gt > base
+        assert base <= sub_gt
+        assert sub_gt >= base
+        assert base == sub_eq
+        assert sub_eq == base
+        assert base <= sub_eq
+        assert sub_eq <= base
+        assert base >= sub_eq
+        assert sub_eq >= base
