@@ -57,7 +57,10 @@ class Quantity(metaclass=QuantityMeta):
             if not match:
                 raise ValueError(f"Cannot parse quantity string: {value!r}")
             res = match.groupdict()
-            self.value = float(res["v"])
+            num = float(res["v"])
+            if math.isnan(num) or math.isinf(num):
+                raise ValueError(f"Quantity value must be finite, got {value!r}")
+            self.value = num
             self.unit = unit if unit else res["u"].strip()
         elif isinstance(value, (Real, Decimal)):
             # Preserve native int/float; coerce Decimal, Fraction, and NumPy scalars to float
@@ -130,11 +133,13 @@ class Quantity(metaclass=QuantityMeta):
         return format(self.value, format_spec)
 
     def __mul__(self, other):
-        if isinstance(other, (int, float)):
-            if self.value is None:
-                new_value = None
-            else:
-                new_value = self.value * other
+        if isinstance(other, bool):
+            return NotImplemented
+        if isinstance(other, (Real, Decimal)):
+            scalar = other if isinstance(other, (int, float)) else float(other)
+            if math.isnan(scalar) or math.isinf(scalar):
+                raise ValueError(f"Multiplier must be finite, got {other!r}")
+            new_value = None if self.value is None else self.value * scalar
 
             return self.__class__(new_value, self.unit, **self._kwargs)
 

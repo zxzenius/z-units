@@ -1,3 +1,5 @@
+from decimal import Decimal
+from fractions import Fraction
 from math import isclose
 from unittest.mock import ANY
 
@@ -655,3 +657,77 @@ class TestComparisons:
         assert sub_eq <= base
         assert base >= sub_eq
         assert sub_eq >= base
+
+
+class TestInitValidation:
+    @pytest.mark.parametrize("raw", ["", "   ", "abc", "m", "NaN", "inf"])
+    def test_invalid_string_raises_value_error(self, raw):
+        with pytest.raises(ValueError):
+            q.Length(raw)
+
+    @pytest.mark.parametrize("raw", ["1e309", "1e309 m", "-1e500 km"])
+    def test_string_overflow_raises_value_error(self, raw):
+        with pytest.raises(ValueError):
+            q.Length(raw)
+
+    @pytest.mark.parametrize("val", [True, False])
+    def test_bool_raises_type_error(self, val):
+        with pytest.raises(TypeError):
+            q.Length(val)
+
+    @pytest.mark.parametrize(
+        "val",
+        [
+            float("nan"),
+            float("inf"),
+            float("-inf"),
+            Decimal("NaN"),
+            Decimal("Infinity"),
+            Decimal("-Infinity"),
+        ],
+    )
+    def test_non_finite_number_raises_value_error(self, val):
+        with pytest.raises(ValueError):
+            q.Length(val)
+
+    @pytest.mark.parametrize("val", [1 + 2j, [1], {"value": 1}, object()])
+    def test_unsupported_type_raises_type_error(self, val):
+        with pytest.raises(TypeError):
+            q.Length(val)
+
+    def test_decimal_and_fraction_coerced_to_float(self):
+        d = q.Length(Decimal("2.5"), "m")
+        f = q.Length(Fraction(1, 2), "m")
+        assert isinstance(d.value, float) and d.value == 2.5
+        assert isinstance(f.value, float) and f.value == 0.5
+        assert d.to("cm").value == 250.0
+        assert f.to("cm").value == 50.0
+
+
+class TestMultiplication:
+    def test_mul_preserves_kwargs(self):
+        p = q.Pressure(1, "MPag", atm_pressure=50e3)
+        assert isclose((p * 2).to("kPa").value, 2050.0)
+        assert isclose((2 * p).to("kPa").value, 2050.0)
+
+    def test_mul_supports_decimal_and_fraction(self):
+        x = q.Length(2, "m")
+        assert (x * Decimal("1.5")) == q.Length(3, "m")
+        assert (Decimal("1.5") * x) == q.Length(3, "m")
+        assert (x * Fraction(1, 4)) == q.Length(0.5, "m")
+        assert (Fraction(1, 4) * x) == q.Length(0.5, "m")
+
+    @pytest.mark.parametrize("bad", [True, False, "2", [2]])
+    def test_mul_rejects_invalid_types(self, bad):
+        x = q.Length(2, "m")
+        with pytest.raises(TypeError):
+            _ = x * bad
+        with pytest.raises(TypeError):
+            _ = bad * x
+
+    @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+    def test_mul_rejects_non_finite_scalars(self, bad):
+        with pytest.raises(ValueError):
+            _ = q.Length(2, "m") * bad
+        with pytest.raises(ValueError):
+            _ = q.Length(None, "m") * bad

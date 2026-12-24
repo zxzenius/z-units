@@ -187,7 +187,10 @@ class Unit:
         return NotImplemented
 
     def __rmul__(self, other):
-        return Unit("dummy", factor=lambda: other * self.factor)
+        if isinstance(other, (int, float)):
+            return Unit("dummy", factor=lambda: other * self.factor)
+
+        return NotImplemented
 
     def __truediv__(self, other):
         if isinstance(other, Unit):
