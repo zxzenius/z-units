@@ -55,7 +55,7 @@ class Unit:
     def __init__(
         self,
         symbol: str,
-        defined_by=None,
+        defined_by: Unit | None = None,
         factor: float | Callable = 1,
         offset: float | Callable = 0,
         aliases: Iterable[str] = [],
@@ -350,7 +350,7 @@ class PressureUnit(Unit):
     def __init__(
         self,
         symbol: str,
-        defined_by: str | Callable | None = None,
+        defined_by: Unit | None = None,
         factor: float = 1.0,
         offset: float = 0.0,
         aliases: Iterable[str] = [],
@@ -375,9 +375,6 @@ class PressureUnit(Unit):
 
     def to_base_unit(self, value: float, **kwargs) -> float:
         """convert to base unit value"""
-        # if self.is_base_unit:
-        # return value
-
         if self.is_gauge:
             # convert to absolute pressure
             abs_value = value * self.factor
@@ -390,11 +387,6 @@ class PressureUnit(Unit):
 
     def from_base_unit(self, value: float, **kwargs) -> float:
         """convert from base unit value"""
-        # if self.is_base_unit:
-        #     return value
-
-        converted = (value - self.offset) / self.factor
-
         if self.is_gauge:
             # convert to gauge pressure
             atm_press = kwargs.get("atm_pressure")
@@ -403,7 +395,7 @@ class PressureUnit(Unit):
             gauge_value = value - atm_press
             return gauge_value / self.factor
 
-        return converted
+        return (value - self.offset) / self.factor
 
 
 # pressure base unit
