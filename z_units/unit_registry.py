@@ -23,13 +23,13 @@ class UnitRegistry:
         """
         if unit.symbol in self._units:
             raise ValueError(f"Unit {unit.symbol} already registered")
+        if is_base and self._base_unit is not None:
+            raise ValueError(f"Base unit already set to {self._base_unit.symbol}")
 
         unit._registry = self
         self._units[unit.symbol] = unit
 
         if is_base:
-            if self._base_unit is not None:
-                raise ValueError(f"Base unit already set to {self._base_unit.symbol}")
             self._base_unit = unit
 
     @property
