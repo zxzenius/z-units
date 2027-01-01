@@ -1,3 +1,11 @@
+## Release v0.5.0 (2027.0101)
+
+### Features & Improvements
+
+- Added `stp()` context manager for temporary, exception-safe STP overrides (temperature and/or pressure).
+- Added `atm()` context manager for temporary, exception-safe atmospheric pressure overrides.
+- Both context managers are thread-safe and async-safe via `contextvars.ContextVar` — concurrent threads and coroutines get isolated environments.
+
 ## Release v0.4.2 (2026.1224)
 
 ### Bug Fixes
@@ -8,6 +16,7 @@
 - Fixed `Quantity` comparison operators (`__eq__`, `__lt__`, `__le__`, `__gt__`, `__ge__`) to implement full ordering and return `NotImplemented` for incompatible types.
 - Preserved instance `_kwargs` (e.g., local `atm_pressure`) in `Quantity.__mul__`, rejected `bool` and non-finite multipliers, and aligned scalar support with `Real` and `Decimal`.
 - Added numeric type guard in `Unit.__rmul__` to return `NotImplemented` for non-numeric operands.
+- Lazy factor propagation: `Unit` arithmetic (`*`, `/`, `**`) and `defined_by` now produce lazily-evaluated factors, so dynamic units (e.g., Sm³) correctly propagate through derived units without manual lambda repetition.
 
 ## Release v0.4.1 (2026.0622)
 

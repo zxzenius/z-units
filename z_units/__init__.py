@@ -1,4 +1,5 @@
 from z_units import quantity, unit
+from z_units.environment import atm, stp
 from z_units.quantity import (
     Area,
     DeltaTemperature,
@@ -36,6 +37,7 @@ from z_units.quantity import (
 )
 
 __all__ = [
+    "atm",
     "Area",
     "DeltaTemperature",
     "Dimensionless",
@@ -71,6 +73,7 @@ __all__ = [
     "VolumeFlow",
     "convert",
     "quantity",
+    "stp",
     "unit",
 ]
 
